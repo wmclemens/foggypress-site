@@ -54,6 +54,16 @@ ALLOWED_ROBOTS = ['Googlebot', 'Googlebot-Image', 'Googlebot-News', 'Googlebot-V
                   'facebookexternalhit', 'Twitterbot', 'LinkedInBot', 'Slackbot', 'Slackbot-LinkExpanding', 'Discordbot',
                   'TelegramBot', 'WhatsApp', 'Pinterestbot', 'ia_archiver', 'archive.org_bot']
 
+# AI-training opt-out names (29 Nov 2026, Will: "good with being found in search engines but I don't want AIs
+# training on the site"). Several aren't separate crawlers but tokens a search crawler checks before its pages may
+# train AI (Applebot-Extended: Applebot stays allowed for search; Google-Extended: Googlebot stays allowed).
+# Each gets its own "Disallow: /" in robots.txt, so none can fall back on its search crawler's rules or on "*".
+# (Cloudflare already refuses the real training crawlers: they are verified bots in the 'AI Crawler' category.)
+AI_TRAINING_ROBOTS = ['Applebot-Extended', 'Google-Extended', 'GoogleOther', 'CCBot', 'ClaudeBot', 'anthropic-ai',
+                      'Bytespider', 'Amazonbot', 'cohere-ai', 'cohere-training-data-crawler', 'Diffbot', 'FacebookBot',
+                      'Omgilibot', 'img2dataset', 'AI2Bot', 'Ai2Bot-Dolma', 'Timpibot', 'PanguBot', 'Webzio-Extended',
+                      'YouBot', 'ImagesiftBot', 'DeepSeekBot']
+
 # Bots refused even if Cloudflare verifies them and their category is allowed (Will named each one).
 # Company name -> the names its crawlers give (robots.txt tokens, also matched anywhere in the browser name).
 BLOCKED = {
@@ -116,7 +126,7 @@ def allowlist_expression(categories=True):
 def robots_txt(rules):
     """robots.txt: blocklisted bots out entirely; the allowed crawlers get `rules` (what people may see too);
     every other crawler is told to stay out."""
-    out = ''.join(f'User-agent: {n}\nDisallow: /\n\n' for n in blocked_names())
+    out = ''.join(f'User-agent: {n}\nDisallow: /\n\n' for n in blocked_names() + AI_TRAINING_ROBOTS)
     out += ''.join(f'User-agent: {n}\n' for n in ALLOWED_ROBOTS) + rules.rstrip('\n') + '\n\n'
     return out + 'User-agent: *\nDisallow: /\n'
 
