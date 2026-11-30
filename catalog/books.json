@@ -84447,5 +84447,28 @@
     "lc_subjects": [
       "Unidentified flying objects -- Sightings and encounters -- New Mexico -- Roswell"
     ]
+  },
+  {
+    "id": "a-new-guide-to-the-west",
+    "author_last": "Peck",
+    "author_first": "John Mason",
+    "title": "A New Guide to the West",
+    "translator": "",
+    "original_date": "1848",
+    "foggy_press_date": "2026-11-30",
+    "github_dir": "https://github.com/wmclemens/foggy-press-files/tree/main/books/peck-john-mason/a-new-guide-to-the-west",
+    "github_pdf": "https://github.com/wmclemens/foggy-press-files/blob/main/books/peck-john-mason/a-new-guide-to-the-west/output/Peck%2C%20John%20Mason%3A%20A%20New%20Guide%20to%20the%20West.%20Foggy%20Press%2C%202026.pdf",
+    "tags": [
+      "History",
+      "American",
+      "Travel"
+    ],
+    "lcc": "F351",
+    "lc_subjects": [
+      "Mississippi River Valley -- Description and travel",
+      "Ohio River Valley -- Description and travel",
+      "Northwest, Old -- Description and travel",
+      "Middle West -- Description and travel"
+    ]
   }
 ]
