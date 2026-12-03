@@ -50,10 +50,12 @@ p{margin:0}
 .langpick select:focus-visible{color:var(--ink);border-color:var(--accent)}
 .readbar .langpick select{max-width:8.5rem}
 .readbar .rb-home{white-space:nowrap}
-@media (max-width:560px){.readbar .rb-acts{gap:.35rem .7rem;flex-wrap:wrap;justify-content:flex-end}.readbar .rb-acts>*{white-space:nowrap}.readbar .langpick select{max-width:6.5rem}}
+@media (max-width:560px){.readbar .rb-acts{gap:.5rem .7rem;flex-wrap:wrap;justify-content:flex-end}.readbar .rb-acts>*{white-space:nowrap}.readbar .langpick select{max-width:6.5rem}
+  /* first row: Print + Aa; second row: Download, Ask, save */
+  .readbar .rb-printbtn{order:1}.readbar .rb-menu{order:2}.readbar .rb-dl{order:3}.readbar .rb-ask{order:4}.readbar .rb-acts .savebox{order:5}}
 [dir="rtl"] .theme{text-align:right}
 /* letter-spacing and capitals are for the Latin alphabet; joined and complex scripts need neither */
-:root:is([lang="ar"],[lang="hi"],[lang="bn"],[lang="mr"],[lang="te"],[lang="zh-Hans"],[lang="ja"]) :is(.mono,.eyebrow,.theme,.act,.seg button,.rb-pdf,.langpick select,.chip,.cnt,.lst){letter-spacing:0;text-transform:none;font-family:var(--sans)}
+:root:is([lang="ar"],[lang="hi"],[lang="bn"],[lang="mr"],[lang="te"],[lang="zh-Hans"],[lang="ja"]) :is(.mono,.eyebrow,.theme,.act,.seg button,.rb-pdf,.rb-dl,.rb-ask,.langpick select,.chip,.cnt,.lst){letter-spacing:0;text-transform:none;font-family:var(--sans)}
 main{grid-area:main;min-width:0}
 /* the footer sits outside .shell, so the sticky rail stops above it instead of sliding over it */
 .foot{margin:4rem auto;padding-top:1rem;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:.5rem 2rem;flex-wrap:wrap;color:var(--faint)}
@@ -140,6 +142,13 @@ body.reading{padding:0}
 .readbar .rb-acts{display:flex;gap:1.1rem;align-items:center}
 .readbar .rb-pdf{font-family:var(--mono);font-size:.72rem;letter-spacing:.04em;color:var(--accent)}
 .readbar .rb-pdf:hover{text-decoration:underline;text-underline-offset:3px}
+/* Print is the main action on a book page: a solid button; the e-reader downloads and Ask are small text beside it */
+.readbar .rb-dl{font-family:var(--mono);font-size:.72rem;letter-spacing:.04em;color:var(--faint);white-space:nowrap}
+.readbar .rb-dot{color:var(--faint)}
+.readbar .rb-printbtn{display:inline-block;background:var(--accent);color:var(--on-accent);border:2px solid var(--accent);border-radius:999px;
+  padding:.45rem 1.15rem;font-family:var(--sans);font-weight:600;font-size:.95rem;line-height:1.2;white-space:nowrap}
+.readbar .rb-printbtn:hover{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+@media (max-width:560px){.readbar{align-items:flex-start}.readbar .rb-home{padding-top:.5rem}.readbar .rb-dll{display:none}}
 .readfoot{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;justify-content:center;padding:2rem 16px 3rem;border-top:1px solid var(--line);color:var(--muted)}
 .readfoot a{color:var(--accent)}
 .letter{font-family:var(--mono);font-size:.75rem;color:var(--accent);padding:1.5rem 0 .35rem;border-bottom:1px solid var(--line-2);letter-spacing:.06em}
@@ -419,8 +428,9 @@ blockquote.qt{margin:0;padding:.2rem 0 .2rem 1rem;border-left:2px solid var(--ac
 #past .sec-h .linkish{font-family:var(--mono);font-size:.72rem;color:var(--muted);text-decoration:none}
 #past .sec-h .linkish[data-armed]{color:var(--bad)}
 /* the drawer on read pages */
-.rb-ask{border:1px solid var(--accent);color:var(--accent);background:none;border-radius:999px;padding:.2rem .75rem;font-family:var(--mono);font-size:.72rem;letter-spacing:.04em;white-space:nowrap}
-.rb-ask[aria-expanded="true"]{background:var(--accent);color:var(--on-accent)}
+.rb-ask{border:0;color:var(--accent);background:none;padding:0;font-family:var(--mono);font-size:.72rem;letter-spacing:.04em;white-space:nowrap;cursor:pointer}
+.rb-ask:hover,.rb-ask[aria-expanded="true"]{text-decoration:underline;text-underline-offset:3px}
+.rb-ask[aria-expanded="true"]{font-weight:600}
 .drawer{position:fixed;z-index:15;top:0;right:0;bottom:0;width:100%;max-width:25rem;width:min(25rem,100%);background:var(--surface);border-left:1px solid var(--line-2);display:grid;grid-template-rows:auto minmax(0,1fr) auto;font-family:var(--sans);box-shadow:-12px 0 32px rgba(0,0,0,.08)}
 .drawer .dh{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.8rem 1rem;padding-top:.8rem;padding-top:max(.8rem,env(safe-area-inset-top,0px));border-bottom:1px solid var(--line)}
 .drawer .dh b{font-weight:500}
@@ -546,6 +556,8 @@ blockquote.qt{margin:0;padding:.2rem 0 .2rem 1rem;border-left:2px solid var(--ac
 .kindle .rec .act,.kindle .rec .acts .savebox{display:inline-block;padding:.6rem .95rem;margin:0 .6rem .6rem 0;border:1px solid #777;border-radius:999px;font-size:.85rem;color:#000}
 .kindle .readbar{flex-wrap:wrap;padding:.8rem 28px}
 .kindle .readbar .rb-acts{flex-wrap:wrap;justify-content:flex-start}
+.kindle .readbar .rb-printbtn{background:#000;border-color:#000;color:#fff;padding:.6rem 1.1rem;margin:.3rem .6rem .3rem 0}
+.kindle .readbar .rb-ask{padding:.6rem 0;margin:.3rem .6rem .3rem 0;font-size:.85rem;color:#000}
 .kindle .readbar .rb-pdf,.kindle .readbar .rb-menu summary{display:inline-block;padding:.6rem .95rem;margin:.3rem .6rem .3rem 0;border:1px solid #777;border-radius:999px;font-size:.85rem;color:#000}
 .kindle .chip,.kindle .seg button{padding:.55rem .95rem;font-size:.85rem}
 .kindle .bsearch .nav button{width:2.75rem;height:2.75rem;margin-left:.4rem}

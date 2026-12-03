@@ -652,7 +652,7 @@ try{{var mm=window.matchMedia;if(/Kindle/i.test(navigator.userAgent)||(mm&&(mm('
 <div class="readtop">
 <nav class="readbar" aria-label="Foggy Press">
   <a class="rb-home" href="/">Foggy Press</a>
-  <span class="rb-acts">{'<button class="rb-ask" id="rbask" type="button" aria-expanded="false" aria-controls="askdrawer" hidden data-t>Ask about this book</button>' if self.ask and self.accounts else ''}<a class="rb-pdf" href="{pdf}" {click} data-t>Print this book</a>{self.epub_link(b, 'rb-pdf')}{self.kindle_link(b, 'rb-pdf')}<details class="rb-menu"><summary aria-label="Display: dark mode and language" data-t-attr="aria-label">Aa</summary><div class="rb-pop"><button class="theme" id="theme" type="button">Dark mode</button>{LANG_PICK}</div></details></span>
+  <span class="rb-acts"><span class="rb-dl"><span class="rb-dll" data-t>Download:</span> {self.epub_link(b, 'rb-pdf')}{' <span class="rb-dot">·</span> ' + self.kindle_link(b, 'rb-pdf') if self.kindle_link(b, 'rb-pdf') else ''}</span>{'<button class="rb-ask" id="rbask" type="button" aria-expanded="false" aria-controls="askdrawer" hidden data-t>Ask about this book</button>' if self.ask and self.accounts else ''}<a class="rb-printbtn" href="{pdf}" {click} data-t>Print this book</a><details class="rb-menu"><summary aria-label="Display: dark mode and language" data-t-attr="aria-label">Aa</summary><div class="rb-pop"><button class="theme" id="theme" type="button">Dark mode</button>{LANG_PICK}</div></details></span>
 </nav>
 <div class="bsearch" role="search">
   <div class="in">

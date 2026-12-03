@@ -377,3 +377,4 @@ Book {n} is being read. Now the next book.
 {n} books didn’t scan. Press Try again or Retake, or Done again to leave them.
 1 book couldn’t be read. Please scan it again.
 {n} books couldn’t be read. Please scan them again.
+Download:
