@@ -377,6 +377,7 @@ Lendo o livro {n}. Agora o próximo livro.
 {n} livros não foram digitalizados. Toque em Tentar de novo ou Refazer, ou em Concluir de novo para deixá-los.
 Não foi possível ler 1 livro. Digitalize-o de novo.
 Não foi possível ler {n} livros. Digitalize-os de novo.
+Baixar:
 
 @about 351cb8b251
 A Foggy Press compõe livros de domínio público num estilo próprio e simples e os publica de graça: para ler on-line, imprimir em casa a partir de um PDF em papel carta americano ou baixar como EPUB para um leitor digital.

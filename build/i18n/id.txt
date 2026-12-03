@@ -377,6 +377,7 @@ Buku {n} sedang dibaca. Sekarang buku berikutnya.
 {n} buku gagal dipindai. Tekan Coba lagi atau Ulangi foto, atau Selesai sekali lagi untuk membiarkannya.
 1 buku tidak dapat dibaca. Silakan pindai lagi.
 {n} buku tidak dapat dibaca. Silakan pindai lagi.
+Unduh:
 
 @about 351cb8b251
 Foggy Press menata ulang buku-buku domain publik dalam satu gaya rumah yang sederhana dan menerbitkannya secara gratis: untuk dibaca daring, dicetak di rumah dari PDF berukuran kertas letter AS, atau diunduh sebagai EPUB untuk pembaca e-book.

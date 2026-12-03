@@ -377,6 +377,7 @@ Leyendo el libro {n}. Ahora el siguiente libro.
 {n} libros no se escanearon. Pulse Reintentar o Repetir, o Listo otra vez para dejarlos.
 No se pudo leer 1 libro. Escanéelo de nuevo.
 No se pudieron leer {n} libros. Escanéelos de nuevo.
+Descargar:
 
 @about 351cb8b251
 Foggy Press compone libros de dominio público en un estilo propio y sencillo y los publica gratis: para leer en línea, para imprimir en casa desde un PDF en papel carta de EE. UU. o para descargar como EPUB para un lector electrónico.
