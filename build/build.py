@@ -405,7 +405,7 @@ class Site:
 <div class="morebar"><span class="mono" id="shown">{len(tiles)} {label}</span><button class="btn ghost sm" id="more" type="button" hidden data-t>More collections</button></div></section>''')
 
     def lc_pages(self):
-        bysort = lambda bs: sorted(bs, key=lambda b: (nat(b['author_last']), title_key(b['title'])))
+        bysort = lambda bs: sorted(bs, key=lambda b: (nat(b['author_last']), nat(b['author_first']), title_key(b['title'])))
         dl = lambda bs: sum(b['_downloads'] for b in bs)
         crumb = '<span class="crumb"><a href="/" data-t>Home</a> / <a href="/classes/" data-t>Library of Congress classes</a>'
         for t in self.lc_tiles.values():
@@ -582,12 +582,32 @@ try{{var mm=window.matchMedia;if(/Kindle/i.test(navigator.userAgent)||(mm&&(mm('
             else:
                 main = esc(self.pdf_url(b))
                 acts = pdf
-            sk = f' data-au="{esc(b["author_last"].lower())} {esc(b["author_first"].lower())}" data-ti="{esc(sort_title(b["title"]).lower())}" data-pop="{b["_downloads"] + b["_views"]}"' if sortable else ''
+            sk = f' data-au="{esc(b["author_last"].lower())} {esc(b["author_first"].lower())}" data-an="{esc(author_name(b))}" data-ti="{esc(sort_title(b["title"]).lower())}" data-pop="{b["_downloads"] + b["_views"]}"' if sortable else ''
             out.append(f'''<li class="rec" data-id="{esc(b['id'])}"{sk}><a class="main" href="{main}"><span class="t">{esc(b['title'])}</span>
 <span class="a">{esc(author_name(b))}{tr}</span>{f'<span class="d">{esc(b["_desc"])}</span>' if b.get('_desc') else ''}</a>
 <span class="m mono">{esc(b.get('original_date'))}{pages}</span>
 <span class="acts">{acts}</span></li>''')
+        if sortable:   # author order: two or more books by one author fold into one row, as on the By author page (assets/site.js redraws this per sort)
+            out = self.fold_authors(books, out)
         return '<ul class="recs">' + ''.join(out) + '</ul>'
+
+    @staticmethod
+    def fold_authors(books, rows):
+        """group runs of rows by the same author into <details class="augrp">; books without an author stay as they are"""
+        out, i = [], 0
+        while i < len(rows):
+            b = books[i]
+            key = (b['author_last'], b['author_first'])
+            j = i + 1
+            while j < len(rows) and any(key) and (books[j]['author_last'], books[j]['author_first']) == key:
+                j += 1
+            if j - i > 1:
+                out.append(f'<li class="aufold"><details class="augrp"><summary><span class="n">{esc(author_name(b))}</span>'
+                           f'<span class="c mono">{tn("{n} books", j - i)}</span></summary><ul class="recs">{"".join(rows[i:j])}</ul></details></li>')
+            else:
+                out.append(rows[i])
+            i = j
+        return out
 
     def read_url(self, b, extra=''):
         """where a book's read-online page is: beside the PDFs in R2 when they are there (the pages and their
@@ -762,7 +782,7 @@ try{{var mm=window.matchMedia;if(/Kindle/i.test(navigator.userAgent)||(mm&&(mm('
             groups.append(f'<section class="tagsec"><h2 class="eyebrow">{tn('Level {n} collections', lv, level_name(lv)) if lv > 3 else f'<span data-t>{esc(level_name(lv))}</span>'}</h2><div class="taglist">{links}</div></section>')
         self.page('tags/index.html', 'By tag · Foggy Press', f'''<div class="ph"><span class="crumb"><a href="/" data-t>Home</a> / <span data-t>List</span></span><h1 data-t>By tag</h1><p class="sub">{tn('Every tag is a collection. {n} tags.', len(ts))} <a href="/classes/" data-t>Library of Congress classes →</a> <a href="/subjects/" data-t>Subjects A to Z →</a></p></div>{''.join(groups)}''', 'tags')
         for t in ts:
-            bs = sorted(self.by_tag[t['name']], key=lambda b: (nat(b['author_last']), title_key(b['title'])))
+            bs = sorted(self.by_tag[t['name']], key=lambda b: (nat(b['author_last']), nat(b['author_first']), title_key(b['title'])))
             n = len(bs)
             self.page(f'tag/{t["slug"]}/index.html', f'{t["name"]} · Foggy Press', f'''<div class="ph"><span class="crumb"><a href="/" data-t>Home</a> / <a href="/tags/" data-t>Collections</a></span><h1>{esc(t['name'])}</h1><p class="sub">{tn('{n} book' if n == 1 else '{n} books', n)}{' · <span data-t>Featured collection</span>' if t['_level'] == 1 else ''}</p></div>{self.book_sortbar() if n > 1 else ''}{self.recs(bs, sortable=True)}''', '')
 
