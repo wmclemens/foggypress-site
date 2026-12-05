@@ -90,6 +90,8 @@ function memStore() {
       return true;
     },
     report: async () => ({ ok: 'report' }),
+    chats: async (who, q, before) => ({ who, q, before }),
+    transcript: async (id) => (id.startsWith('0') ? null : { id }),
   };
   return { s, store };
 }
@@ -238,5 +240,11 @@ Deno.test('guests: the human check, a pass, their own limit, their own chats', a
   eq(rr.status, 404, 'reader cannot rate a guest chat');
   // the admin report: only for the owner's GitHub token
   eq([(await post({ op: 'admin', gh: 'someone' })).status, await (await post({ op: 'admin', gh: 'will' })).json()], [403, { ok: 'report' }], 'admin');
+  // the conversations: a page of chats, or one whole chat; bad input is cleaned or refused, other people get nothing
+  eq(await (await post({ op: 'admin', gh: 'will', view: 'chats', who: 'guests', q: ' whale ', before: '2026-12-05T10:00:00Z' })).json(), { who: 'guests', q: 'whale', before: '2026-12-05T10:00:00Z' }, 'admin chats');
+  eq(await (await post({ op: 'admin', gh: 'will', view: 'chats', who: 'everyone', before: 'soon' })).json(), { who: 'all', q: '', before: '' }, 'admin chats, odd filters');
+  const tid = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+  eq([(await post({ op: 'admin', gh: 'will', view: 'chat', id: tid })).status, (await post({ op: 'admin', gh: 'will', view: 'chat', id: 'x' })).status,
+    (await post({ op: 'admin', gh: 'will', view: 'chat', id: '0' + tid.slice(1) })).status, (await post({ op: 'admin', gh: 'someone', view: 'chat', id: tid })).status], [200, 400, 404, 403], 'admin transcript');
   await model.srv.shutdown();
 });

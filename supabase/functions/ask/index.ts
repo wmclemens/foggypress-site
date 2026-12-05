@@ -71,6 +71,8 @@ const store: Store = {
     return rows.length === 1;
   },
   async report() { return ok(await db.rpc('ask_admin_report')); },
+  async chats(who, q, before) { return ok(await db.rpc('ask_admin_chats', { p_who: who, p_q: q, p_before: before || null })); },
+  async transcript(id) { return ok(await db.rpc('ask_admin_chat', { p_id: id })); },
 };
 
 // Turnstile: Cloudflare says whether the token came from a person on one of our pages

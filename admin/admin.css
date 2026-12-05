@@ -100,3 +100,26 @@ table.rk .rk-b span{display:block;height:8px;border-radius:0 4px 4px 0;backgroun
 @media (max-width:560px){.rated-i summary{grid-template-columns:auto minmax(0,1fr)}.rated-i .rd{grid-column:2}}
 .rk-h{overflow:visible!important;white-space:normal!important}
 .rp-tile .mono .qwrap{margin-inline-start:.3rem}
+/* Chat tab: whole conversations (5 Dec 2026) */
+.subtabs{display:flex;gap:1rem;margin-top:.9rem;font-size:.85rem}
+.subtabs a{color:var(--muted)}
+.subtabs a[aria-current]{color:var(--ink);font-weight:500;text-decoration:underline;text-underline-offset:4px}
+.conv-tools{display:flex;gap:1rem;align-items:center;flex-wrap:wrap}
+.conv-tools input{min-width:min(100%,18rem);padding:.35rem .6rem;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);font:inherit;font-size:.88rem}
+.convs{display:grid;border-top:1px solid var(--ink);margin-top:.75rem}
+.conv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.15rem .75rem;padding:.7rem 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
+.conv:hover .conv-t{text-decoration:underline;text-underline-offset:3px}
+.conv .conv-t{font-weight:500;overflow-wrap:anywhere}
+.conv .conv-m{grid-column:1;color:var(--muted);font-size:.72rem}
+.conv .conv-d{grid-row:1;grid-column:2;color:var(--faint);white-space:nowrap;font-size:.72rem}
+.tx-head h1{font-size:1.3rem;font-weight:500;margin:.5rem 0 .2rem}
+.tx{display:grid;gap:1rem;margin-top:1rem;max-width:48rem;border-top:1px solid var(--ink);padding-top:1rem}
+.tx-q{display:grid;gap:.2rem}
+.tx-q .mono{color:var(--faint);font-size:.7rem}
+.tx-q p{margin:0;font-weight:500;white-space:pre-wrap;overflow-wrap:anywhere}
+.tx-a{border-left:2px solid var(--line-2);padding-left:1rem}
+.tx-a .rans{white-space:pre-wrap;font-size:.92rem;line-height:1.55;color:var(--ink)}
+.tx-r{margin:0 0 .4rem;font-size:.85rem}
+.tx-r.down{color:var(--bad)}
+.rated-i .rlink{margin:.6rem 0 0 2rem;font-size:.85rem}
+@media (max-width:560px){.conv{grid-template-columns:minmax(0,1fr)}.conv .conv-d{grid-row:auto;grid-column:1}}

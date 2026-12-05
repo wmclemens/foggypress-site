@@ -381,7 +381,7 @@ create or replace function public.ask_admin_report() returns json language sql s
     'books', coalesce((select json_agg(json_build_array(book_id, n) order by n desc) from (
         select book_id, count(*) n from chats where book_id <> '' and created_at > now() - interval '30 days' group by book_id order by n desc limit 15) s), '[]'::json),
     'rated', coalesce((select json_agg(r order by r.rated_at desc) from (
-        select m.id, m.rating, m.rating_note as note, m.rated_at, c.book_id, (c.user_id is null) as guest,
+        select m.id, m.chat_id, m.rating, m.rating_note as note, m.rated_at, c.book_id, (c.user_id is null) as guest,
           left(m.content, 4000) as answer,
           (select left(q.content, 1000) from chat_messages q where q.chat_id = m.chat_id and q.id < m.id and q.role = 'user' order by q.id desc limit 1) as question
         from chat_messages m join chats c on c.id = m.chat_id
@@ -397,6 +397,61 @@ do $$ begin
     grant execute on function public.ask_guest_status to service_role;
     grant execute on function public.ask_begin_guest to service_role;
     grant execute on function public.ask_admin_report to service_role;
+  end if;
+end $$;
+
+-- ---------- Full chat transcripts in the admin Chat tab (5 Dec 2026) ----------
+-- The site owner can read whole conversations, signed-in and guest, through the ask function (op 'admin',
+-- view 'chats' / 'chat'), never from the site itself. Readers are shown by a short code from their account id
+-- ("Reader 3f2a9c"), not by email. Only chats started on or after ask_config.transcripts_from are shown:
+-- it is set to the moment this part of schema.sql is first run, so chats people had before the privacy page said
+-- the owner may read them stay unread. Clear or change it in the Table Editor to show older ones.
+alter table public.ask_config add column if not exists transcripts_from timestamptz default now();
+create index if not exists chats_updated on public.chats (updated_at desc);
+
+-- a page of conversations, newest first: p_who 'all', 'readers' or 'guests'; p_q searches titles and messages;
+-- p_before is the last row's updated_at from the previous page
+create or replace function public.ask_admin_chats(p_who text default 'all', p_q text default '', p_before timestamptz default null, p_limit integer default 50)
+returns json language sql security definer set search_path = public stable as $$
+  with cfg as (select transcripts_from f from ask_config),
+  q as (select nullif(btrim(coalesce(p_q, '')), '') s),
+  page as (
+    select c.* from chats c, cfg, q
+    where (cfg.f is null or c.created_at >= cfg.f)
+      and (p_before is null or c.updated_at < p_before)
+      and (coalesce(p_who, 'all') = 'all' or (p_who = 'guests' and c.user_id is null) or (p_who = 'readers' and c.user_id is not null))
+      and (q.s is null or c.title ilike '%' || q.s || '%'
+           or exists (select 1 from chat_messages m where m.chat_id = c.id and m.content ilike '%' || q.s || '%'))
+    order by c.updated_at desc
+    limit least(greatest(coalesce(p_limit, 50), 1), 200) + 1)
+  select json_build_object(
+    'from', (select f from cfg),
+    'more', (select count(*) from page) > least(greatest(coalesce(p_limit, 50), 1), 200),
+    'chats', coalesce((select json_agg(r order by r.updated_at desc) from (
+      select p.id, p.title, p.book_id, p.created_at, p.updated_at, (p.user_id is null) as guest,
+        case when p.user_id is null then '' else left(md5(p.user_id::text), 6) end as reader,
+        (select count(*) from chat_messages m where m.chat_id = p.id and m.role = 'user') as questions,
+        (select count(*) from chat_messages m where m.chat_id = p.id and m.rating = 1) as up,
+        (select count(*) from chat_messages m where m.chat_id = p.id and m.rating = -1) as down
+      from page p order by p.updated_at desc limit least(greatest(coalesce(p_limit, 50), 1), 200)) r), '[]'::json));
+$$;
+
+-- one conversation, every message in order (null if it doesn't exist or is older than transcripts_from)
+create or replace function public.ask_admin_chat(p_id uuid) returns json language sql security definer set search_path = public stable as $$
+  select json_build_object('id', c.id, 'title', c.title, 'book_id', c.book_id, 'created_at', c.created_at, 'updated_at', c.updated_at,
+    'guest', c.user_id is null, 'reader', case when c.user_id is null then '' else left(md5(c.user_id::text), 6) end,
+    'messages', coalesce((select json_agg(json_build_object('id', m.id, 'role', m.role, 'content', m.content, 'at', m.created_at,
+        'rating', m.rating, 'note', m.rating_note) order by m.id) from chat_messages m where m.chat_id = c.id), '[]'::json))
+  from chats c, ask_config k
+  where c.id = p_id and (k.transcripts_from is null or c.created_at >= k.transcripts_from);
+$$;
+
+revoke all on function public.ask_admin_chats from public, anon, authenticated;
+revoke all on function public.ask_admin_chat from public, anon, authenticated;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    grant execute on function public.ask_admin_chats to service_role;
+    grant execute on function public.ask_admin_chat to service_role;
   end if;
 end $$;
 

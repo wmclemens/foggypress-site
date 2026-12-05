@@ -125,7 +125,7 @@
   function tabs(cur) {
     return '<div class="tabs"><a href="#" ' + (cur === 'books' ? 'aria-current="page"' : '') + '>Book catalog</a><a href="#tags" ' + (cur === 'tags' ? 'aria-current="page"' : '') + '>Tag file</a>' +
       '<a href="#reports" ' + (cur === 'reports' ? 'aria-current="page"' : '') + '>Reports</a>' +
-      '<a href="#chat" ' + (cur === 'chat' ? 'aria-current="page"' : '') + '>Chat</a></div>';
+      '<a href="#chats" ' + (cur === 'chat' ? 'aria-current="page"' : '') + '>Chat</a></div>';
   }
 
   function vSignIn(err) {
@@ -505,17 +505,90 @@
     }
   }
 
+  // ---- Chat: whole conversations (signed-in readers and guests), live from the ask function ----
+  // Readers show as a short code from their account ("Reader 3f2a9c"), never their email. Only chats started on or
+  // after ask_config.transcripts_from are listed (supabase/schema.sql).
+  function chatNav(cur) {
+    return tabs('chat') + '<div class="subtabs"><a href="#chats"' + (cur === 'chats' ? ' aria-current="page"' : '') + '>Conversations</a>' +
+      '<a href="#chat"' + (cur === 'figures' ? ' aria-current="page"' : '') + '>Figures and ratings</a></div>';
+  }
+  function askAdmin(body) {
+    body.op = 'admin'; body.gh = token;
+    return fetch(stats.ask, {method: 'POST', headers: {'Content-Type': 'application/json', 'apikey': stats.ask_key}, body: JSON.stringify(body)})
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || r.status); e.status = r.status; throw e; } return j; }); });
+  }
+  function askFail(e, what) {
+    return '<p class="note" style="padding:2rem 0">' + (e.status === 403 ? 'The ask function didn’t accept this sign-in. It only answers for the GitHub account wmclemens.' :
+      'Couldn’t load ' + what + ' (' + esc(e.message) + '). If this is the first time, run the latest supabase/schema.sql in Supabase’s SQL editor, then run “Deploy Ask Foggy Press” in GitHub Actions.') + '</p>';
+  }
+  var chatTitle = function (id) { if (!id) return ''; if (id.indexOf('eb:') === 0) return 'Britannica: ' + id.slice(3); var b = data.books.find(function (x) { return x.id === id; }); return b ? b.title : id; };
+  var whoLabel = function (c) { return c.guest ? 'Guest' : 'Reader ' + c.reader; };
+  var when = function (t) { return new Date(t).toLocaleString(undefined, {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}); };
+  var markRefs = function (t) { return esc(t).replace(/\[\[(\w+) ([^\]]+)\]\]/g, '<span class="mono">[$1 $2]</span>'); };
+  var convs = {who: 'all', q: '', rows: [], more: false, from: null, loaded: false};
+  function vConvs(reload) {
+    if (!stats.ask) { $('#app').innerHTML = chatNav('chats') + '<p class="note" style="padding:2rem 0">Ask Foggy Press isn’t turned on in this build (repository variable ASK_ON).</p>'; return; }
+    if (convs.loaded && !reload) { drawConvs(); return; }
+    $('#app').innerHTML = chatNav('chats') + '<p class="note" style="padding:2rem 0">Loading conversations…</p>';
+    loadConvs(false);
+  }
+  function loadConvs(more) {
+    var last = convs.rows[convs.rows.length - 1];
+    askAdmin({view: 'chats', who: convs.who, q: convs.q, before: more && last ? last.updated_at : ''}).then(function (d) {
+      convs.rows = (more ? convs.rows : []).concat(d.chats || []); convs.more = !!d.more; convs.from = d.from; convs.loaded = true;
+      if (location.hash === '#chats') drawConvs();
+    }).catch(function (e) { if (location.hash === '#chats') $('#app').innerHTML = chatNav('chats') + askFail(e, 'the conversations'); });
+  }
+  function drawConvs() {
+    var h = chatNav('chats') + '<div class="rp-head conv-tools"><div class="seg" role="group" aria-label="Show">' +
+      [['all', 'All'], ['readers', 'Signed in'], ['guests', 'Guests']].map(function (o) {
+        return '<button type="button" data-cw="' + o[0] + '" aria-pressed="' + (convs.who === o[0]) + '">' + esc(o[1]) + '</button>';
+      }).join('') + '</div><form id="conv-q" role="search"><input type="search" name="q" placeholder="Search the words of every chat" value="' + esc(convs.q) + '" aria-label="Search chats"></form>' +
+      '<button type="button" class="linkish" id="conv-reload">Refresh</button></div>' +
+      '<p class="note">Newest first. ' + (convs.from ? 'Chats started since ' + esc(new Date(convs.from).toLocaleDateString(undefined, {month: 'short', day: 'numeric', year: 'numeric'})) + '.' : 'All saved chats.') +
+      help('Readers are shown by a short code from their account, never their email, so you can tell one reader’s chats from another’s. Guest chats are deleted after 30 days; a reader’s stay until they delete them. Only chats started after the privacy page said you can read them are listed (ask_config.transcripts_from in Supabase).') + '</p>';
+    h += convs.rows.length ? '<div class="convs">' + convs.rows.map(function (c) {
+      return '<a class="conv" href="#chat-' + esc(c.id) + '"><span class="conv-t">' + esc(c.title || '(untitled)') + '</span>' +
+        '<span class="mono conv-m">' + esc(whoLabel(c)) + ' · ' + num(c.questions) + (c.questions == 1 ? ' question' : ' questions') + (c.book_id ? ' · ' + esc(chatTitle(c.book_id)) : '') +
+        (c.up ? ' · 👍' + (c.up > 1 ? c.up : '') : '') + (c.down ? ' · 👎' + (c.down > 1 ? c.down : '') : '') + '</span><span class="mono conv-d">' + esc(when(c.updated_at)) + '</span></a>';
+    }).join('') + '</div>' + (convs.more ? '<p><button type="button" class="linkish" id="conv-more">Show more</button></p>' : '')
+      : '<p class="note" style="padding:1rem 0">No conversations' + (convs.q ? ' with “' + esc(convs.q) + '”' : '') + ' yet.</p>';
+    $('#app').innerHTML = h;
+    $('#app').querySelectorAll('[data-cw]').forEach(function (b) { b.onclick = function () { convs.who = b.dataset.cw; vConvs(true); }; });
+    $('#conv-q').onsubmit = function (e) { e.preventDefault(); convs.q = this.q.value.trim(); vConvs(true); };
+    $('#conv-reload').onclick = function () { vConvs(true); };
+    var m = $('#conv-more'); if (m) m.onclick = function () { m.disabled = true; m.textContent = 'Loading…'; loadConvs(true); };
+  }
+  function vTranscript(id) {
+    var here = '#chat-' + id;
+    $('#app').innerHTML = chatNav('chats') + '<p class="note" style="padding:2rem 0">Loading the conversation…</p>';
+    if (!stats.ask) { vConvs(); return; }
+    askAdmin({view: 'chat', id: id}).then(function (c) {
+      if (location.hash !== here) return;
+      var h = chatNav('chats') + '<p class="rp-head"><a href="#chats">← All conversations</a></p><div class="tx-head"><h1>' + esc(c.title || '(untitled)') + '</h1>' +
+        '<p class="mono note">' + esc(whoLabel(c)) + (c.book_id ? ' · asked from ' + esc(chatTitle(c.book_id)) : '') + ' · started ' + esc(when(c.created_at)) + '</p></div><div class="tx">';
+      (c.messages || []).forEach(function (m) {
+        h += m.role === 'user' ? '<div class="tx-q"><span class="mono">' + esc(when(m.at)) + '</span><p>' + esc(m.content) + '</p></div>'
+          : '<div class="tx-a">' + (m.rating ? '<p class="tx-r ' + (m.rating > 0 ? 'up' : 'down') + '">' + (m.rating > 0 ? '👍 Thumbs up' : '👎 Thumbs down') + (m.note ? ': ' + esc(m.note) : '') + '</p>' : '') + '<div class="rans">' + markRefs(m.content) + '</div></div>';
+      });
+      $('#app').innerHTML = h + '</div>';
+    }).catch(function (e) {
+      if (location.hash !== here) return;
+      $('#app').innerHTML = chatNav('chats') + (e.status === 404 ? '<p class="note" style="padding:2rem 0">This conversation isn’t here: it was deleted, or it started before transcripts were turned on. <a href="#chats">All conversations</a></p>' : askFail(e, 'the conversation'));
+    });
+  }
+
   // ---- Chat: Ask Foggy Press usage and the answers readers rated, live from the ask function ----
   // The function checks that this admin token belongs to the site's owner on GitHub before it answers.
   var chatData = null, chatFilter = 'down';
   function vChat(reload) {
-    $('#app').innerHTML = tabs('chat') + '<p class="note" style="padding:2rem 0">Loading chat figures…</p>';
-    if (!stats.ask) { $('#app').innerHTML = tabs('chat') + '<p class="note" style="padding:2rem 0">Ask Foggy Press isn’t turned on in this build (repository variable ASK_ON).</p>'; return; }
+    $('#app').innerHTML = chatNav('figures') + '<p class="note" style="padding:2rem 0">Loading chat figures…</p>';
+    if (!stats.ask) { $('#app').innerHTML = chatNav('figures') + '<p class="note" style="padding:2rem 0">Ask Foggy Press isn’t turned on in this build (repository variable ASK_ON).</p>'; return; }
     (chatData && !reload ? Promise.resolve(chatData) : fetch(stats.ask, {method: 'POST', headers: {'Content-Type': 'application/json', 'apikey': stats.ask_key}, body: JSON.stringify({op: 'admin', gh: token})})
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var e = new Error(j.error || r.status); e.status = r.status; throw e; } return j; }); }))
       .then(function (d) { chatData = d; drawChat(d); })
       .catch(function (e) {
-        $('#app').innerHTML = tabs('chat') + '<p class="note" style="padding:2rem 0">' + (e.status === 403 ? 'The ask function didn’t accept this sign-in. It only answers for the GitHub account wmclemens.' :
+        $('#app').innerHTML = chatNav('figures') + '<p class="note" style="padding:2rem 0">' + (e.status === 403 ? 'The ask function didn’t accept this sign-in. It only answers for the GitHub account wmclemens.' :
           'Couldn’t load the chat figures (' + esc(e.message) + '). If this is the first time, run the latest supabase/schema.sql in Supabase’s SQL editor.') + '</p>';
       });
   }
@@ -524,7 +597,7 @@
     var tile = function (label, v, sub) { return '<div class="rp-tile"><span class="mono">' + esc(label) + '</span><b>' + (v == null ? '–' : typeof v === 'string' ? esc(v) : num(v)) + '</b>' + (sub ? '<span class="note">' + sub + '</span>' : '') + '</div>'; };
     var rated = (rt.up_30d || 0) + (rt.down_30d || 0);
     var titleOf = function (id) { if (id.indexOf('eb:') === 0) return 'Britannica: ' + id.slice(3); var b = data.books.find(function (x) { return x.id === id; }); return b ? b.title : id; };
-    var h = tabs('chat') + '<div class="rp-head"><p class="note">Live from the database, ' + esc(new Date(d.built).toLocaleString()) + '. Last 30 days unless it says otherwise. <button type="button" class="linkish" id="chat-reload">Refresh</button></p></div>' +
+    var h = chatNav('figures') + '<div class="rp-head"><p class="note">Live from the database, ' + esc(new Date(d.built).toLocaleString()) + '. Last 30 days unless it says otherwise. <button type="button" class="linkish" id="chat-reload">Refresh</button></p></div>' +
       (!cfg.enabled ? '<div class="banner"><b>Ask is turned off</b> (ask_config.enabled in Supabase).</div>' : cap && cost >= cap ? '<div class="banner"><b>Ask is paused</b>: this month’s spending reached the cap.</div>' : '') +
       '<div class="rp-tiles">' + tile('Questions', t.questions, num(t.members) + ' signed in · ' + num(t.guests) + ' guests') +
       tile('People asking', (t.askers || 0) + (t.guest_askers || 0), num(t.askers) + ' accounts · ' + num(t.guest_askers) + ' guest addresses') +
@@ -564,7 +637,7 @@
       (list.length ? '<div class="rated">' + list.map(function (r) {
         return '<details class="rated-i"><summary><span class="rv ' + (r.rating > 0 ? 'up' : 'down') + '">' + (r.rating > 0 ? '👍' : '👎') + '</span><span class="rq">' + esc(r.question || '(question not found)') + '</span>' +
           '<span class="mono rd">' + esc(new Date(r.rated_at).toLocaleDateString(undefined, {month: 'short', day: 'numeric'})) + (r.guest ? ' · guest' : '') + (r.book_id ? ' · ' + esc(titleOf(r.book_id)) : '') + '</span></summary>' +
-          (r.note ? '<p class="rnote"><b>What was wrong:</b> ' + esc(r.note) + '</p>' : '') + '<div class="rans">' + esc(r.answer).replace(/\[\[(\w+) ([^\]]+)\]\]/g, '<span class="mono">[$1 $2]</span>') + '</div></details>';
+          (r.note ? '<p class="rnote"><b>What was wrong:</b> ' + esc(r.note) + '</p>' : '') + '<div class="rans">' + markRefs(r.answer) + '</div>' + (r.chat_id ? '<p class="rlink"><a href="#chat-' + esc(r.chat_id) + '">Read the whole chat</a></p>' : '') + '</details>';
       }).join('') + '</div>' : '<p class="note" style="padding:1rem 0">No ' + (chatFilter === 'all' ? '' : chatFilter === 'down' ? 'thumbs-down ' : 'thumbs-up ') + 'answers yet.</p>');
     $('#app').innerHTML = h;
     $('#chat-reload').onclick = function () { vChat(true); };
@@ -588,6 +661,8 @@
     var h = decodeURIComponent(location.hash.slice(1));
     if (h === 'reports') vReports();
     else if (h === 'chat') vChat();
+    else if (h === 'chats') vConvs();
+    else if (/^chat-[0-9a-f-]{36}$/.test(h)) vTranscript(h.slice(5));
     else if (h === 'tags') vTags();
     else if (h.indexOf('tag-') === 0) vTag(h.slice(4));
     else if (h === 'new') vEdit(null);

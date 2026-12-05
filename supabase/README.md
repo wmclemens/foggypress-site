@@ -100,6 +100,7 @@ psql -d fp_test -f supabase/tests/fake_supabase.sql -f supabase/schema.sql
 psql -d fp_test -f supabase/tests/isolation.sql
 psql -d fp_test -f supabase/tests/ask.sql
 psql -d fp_test -f supabase/tests/ask_guests.sql
+psql -d fp_test -f supabase/tests/ask_transcripts.sql
 psql -d fp_test -f supabase/tests/real_books.sql
 ```
 
