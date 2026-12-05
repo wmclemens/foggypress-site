@@ -80,18 +80,51 @@ window.fpHelp = function (id, label, paras) {
   var cmp = function (x, y) { return x.localeCompare(y, 'en', {numeric: true}); };   // natural order: "Volume 2" before "Volume 10"
 
   // books on a collection page: Author (A to Z by last name, then title), Title, or Popular (online views + PDF downloads)
-  var bar = document.querySelector('.booksort'), list = bar && document.querySelector('ul.recs');
-  if (list) {
-    var rows = Array.prototype.slice.call(list.children), bsort = 'author';
+  // In Author order, two or more books by one author fold into one row ("Louisa May Alcott · 9 books") that opens to show them,
+  // like the By author page; Title and Popular show every book on its own row. A page can hold several lists (one per LC subclass).
+  var bar = document.querySelector('.booksort');
+  var lists = bar ? Array.prototype.slice.call(document.querySelectorAll('ul.recs')).filter(function (u) { return u.parentNode.tagName !== 'DETAILS'; }) : [];
+  if (lists.length) {
+    var sets = lists.map(function (u) { return {list: u, rows: Array.prototype.slice.call(u.querySelectorAll('li.rec'))}; });
+    var bsort = 'author';
     try { bsort = sessionStorage.getItem('fp-bsort') || 'author'; } catch (e) {}
     var by = {
       author: function (a, b) { return cmp(a.dataset.au, b.dataset.au) || cmp(a.dataset.ti, b.dataset.ti); },
       title: function (a, b) { return cmp(a.dataset.ti, b.dataset.ti) || cmp(a.dataset.au, b.dataset.au); },
       popular: function (a, b) { return (+b.dataset.pop - +a.dataset.pop) || by.author(a, b); }
     };
+    var open = {};   // which authors the reader opened, kept across re-sorts
+    var fold = function (rows) {
+      var out = [], i = 0;
+      while (i < rows.length) {
+        var au = rows[i].dataset.au, j = i + 1;
+        while (j < rows.length && au.trim() && rows[j].dataset.au === au) j++;
+        if (j - i < 2) { out.push(rows[i]); i = j; continue; }
+        var li = document.createElement('li'), d = document.createElement('details'), sm = document.createElement('summary');
+        var nm = document.createElement('span'), c = document.createElement('span'), ul = document.createElement('ul');
+        li.className = 'aufold'; d.className = 'augrp'; nm.className = 'n'; c.className = 'c mono'; ul.className = 'recs';
+        nm.textContent = rows[i].dataset.an || '';
+        var n = j - i, k = '{n} books';
+        c.setAttribute('data-t', k); c.setAttribute('data-n', String(n)); c.textContent = T(k, {n: n});
+        sm.appendChild(nm); sm.appendChild(c); d.appendChild(sm);
+        for (var x = i; x < j; x++) ul.appendChild(rows[x]);
+        d.appendChild(ul); li.appendChild(d);
+        d.open = !!open[au];
+        out.push(li); i = j;
+      }
+      return out;
+    };
     var drawBooks = function () {
       if (!by[bsort]) bsort = 'author';
-      rows.sort(by[bsort]).forEach(function (r) { list.appendChild(r); });
+      sets.forEach(function (st) {
+        Array.prototype.forEach.call(st.list.querySelectorAll('details.augrp'), function (d) {
+          var r = d.querySelector('li.rec'); if (r) open[r.dataset.au] = d.open;
+        });
+        st.rows.sort(by[bsort]);
+        var items = bsort === 'author' ? fold(st.rows) : st.rows;
+        while (st.list.firstChild) st.list.removeChild(st.list.firstChild);
+        items.forEach(function (r) { st.list.appendChild(r); });
+      });
       bar.querySelectorAll('[data-bsort]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.bsort === bsort)); });
     };
     bar.querySelectorAll('[data-bsort]').forEach(function (b) {
