@@ -12,7 +12,9 @@ Without an account, the books you save and the ones you read recently are kept i
 
 ## Who can see it
 
-Only you, when you are signed in. The site's owner can see the list of account email addresses in the account service, and totals such as how many people saved a book, but never one person's books. If you give an answer from Ask Foggy Press a thumbs up or down, the site's owner can read that question and answer, and any note you add, without your email or account, to make Ask better. Our visitor counts (GoatCounter) are anonymous totals and are not linked to accounts.
+Only you, when you are signed in, except for Ask Foggy Press chats (below). The site's owner can see the list of account email addresses in the account service, and totals such as how many people saved a book, but never one person's books.
+
+The site's owner can read Ask Foggy Press chats, whether you were signed in or not, to make Ask better and to stop misuse. They are shown without your email or name: a signed-in reader's chats are grouped under a short code, so the owner can tell they came from the same person but not who. Any thumbs up or down, and any note you add, is shown with the answer. Our visitor counts (GoatCounter) are anonymous totals and are not linked to accounts.
 
 Ask Foggy Press answers with Claude, an AI model made by Anthropic: your question and the earlier messages in that chat are sent to Anthropic to write the answer. Anthropic does not use them to train its models. Answers are written by AI and can be wrong; the quotes link to the book so you can check them.
 

@@ -1,5 +1,5 @@
 // The ask function's web side: who is asking, whether they have questions left, their past chat, saving the
-// answer, thumbs up or down on an answer, and the admin Chat tab's figures. The database work is behind `Store`,
+// answer, thumbs up or down on an answer, and the admin Chat tab's figures and conversations. The database work is behind `Store`,
 // so tests can run without Supabase (see ask_test.ts).
 //
 // Who may ask (17 Nov 2026):
@@ -28,6 +28,9 @@ export interface Store {
   guestStatus(visitor: string, tz: string): Promise<Status>;
   rate(who: Asker, chat: string, key: string, message: number, rating: number, note: string): Promise<boolean>;
   report(): Promise<unknown>;                                      // the admin Chat tab (schema.sql ask_admin_report)
+  // the admin Chat tab's conversations (schema.sql ask_admin_chats / ask_admin_chat): a page of chats, or one whole chat
+  chats(who: 'all' | 'readers' | 'guests', q: string, before: string): Promise<unknown>;
+  transcript(id: string): Promise<unknown>;
 }
 
 export type Config = {
@@ -90,7 +93,20 @@ export function handler(cfg: Config) {
     if (op === 'admin') {
       const gh = str('gh', 400);
       if (!gh || !cfg.admin || !(await cfg.admin(gh).catch(() => false))) return json({ error: 'admin' }, 403);
-      try { return json(await cfg.store.report()); } catch (e) { console.error('ask admin:', e); return json({ error: 'failed' }, 500); }
+      const view = str('view', 16);
+      try {
+        if (view === 'chats') {
+          const w = str('who', 8), before = str('before', 40);
+          return json(await cfg.store.chats(w === 'readers' || w === 'guests' ? w : 'all', str('q', 200).trim(), before && !isNaN(Date.parse(before)) ? before : ''));
+        }
+        if (view === 'chat') {
+          const id = str('id', 36);
+          if (!UUID.test(id)) return json({ error: 'bad' }, 400);
+          const t = await cfg.store.transcript(id);
+          return t ? json(t) : json({ error: 'gone' }, 404);
+        }
+        return json(await cfg.store.report());
+      } catch (e) { console.error('ask admin:', e); return json({ error: 'failed' }, 500); }
     }
 
     // ---- who is asking ----
