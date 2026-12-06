@@ -587,13 +587,13 @@ try{{var mm=window.matchMedia;if(/Kindle/i.test(navigator.userAgent)||(mm&&(mm('
 <span class="a">{esc(author_name(b))}{tr}</span>{f'<span class="d">{esc(b["_desc"])}</span>' if b.get('_desc') else ''}</a>
 <span class="m mono">{esc(b.get('original_date'))}{pages}</span>
 <span class="acts">{acts}</span></li>''')
-        if sortable:   # author order: two or more books by one author fold into one row, as on the By author page (assets/site.js redraws this per sort)
+        if sortable:   # author order: each author is one row that opens to their books, as on the By author page (assets/site.js redraws this per sort)
             out = self.fold_authors(books, out)
         return '<ul class="recs">' + ''.join(out) + '</ul>'
 
     @staticmethod
     def fold_authors(books, rows):
-        """group runs of rows by the same author into <details class="augrp">; books without an author stay as they are"""
+        """each author's rows go under one <details class="augrp"> row; books without an author stay as they are"""
         out, i = [], 0
         while i < len(rows):
             b = books[i]
@@ -601,9 +601,9 @@ try{{var mm=window.matchMedia;if(/Kindle/i.test(navigator.userAgent)||(mm&&(mm('
             j = i + 1
             while j < len(rows) and any(key) and (books[j]['author_last'], books[j]['author_first']) == key:
                 j += 1
-            if j - i > 1:
+            if any(key):   # every author leads with their name, one book or many, as on the By author page
                 out.append(f'<li class="aufold"><details class="augrp"><summary><span class="n">{esc(author_name(b))}</span>'
-                           f'<span class="c mono">{tn("{n} books", j - i)}</span></summary><ul class="recs">{"".join(rows[i:j])}</ul></details></li>')
+                           f'<span class="c mono">{tn("{n} book" if j - i == 1 else "{n} books", j - i)}</span></summary><ul class="recs">{"".join(rows[i:j])}</ul></details></li>')
             else:
                 out.append(rows[i])
             i = j

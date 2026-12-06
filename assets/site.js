@@ -80,7 +80,7 @@ window.fpHelp = function (id, label, paras) {
   var cmp = function (x, y) { return x.localeCompare(y, 'en', {numeric: true}); };   // natural order: "Volume 2" before "Volume 10"
 
   // books on a collection page: Author (A to Z by last name, then title), Title, or Popular (online views + PDF downloads)
-  // In Author order, two or more books by one author fold into one row ("Louisa May Alcott · 9 books") that opens to show them,
+  // In Author order, each author is one row ("Louisa May Alcott · 9 books") that opens to show them,
   // like the By author page; Title and Popular show every book on its own row. A page can hold several lists (one per LC subclass).
   var bar = document.querySelector('.booksort');
   var lists = bar ? Array.prototype.slice.call(document.querySelectorAll('ul.recs')).filter(function (u) { return u.parentNode.tagName !== 'DETAILS'; }) : [];
@@ -99,12 +99,12 @@ window.fpHelp = function (id, label, paras) {
       while (i < rows.length) {
         var au = rows[i].dataset.au, j = i + 1;
         while (j < rows.length && au.trim() && rows[j].dataset.au === au) j++;
-        if (j - i < 2) { out.push(rows[i]); i = j; continue; }
+        if (!au.trim()) { out.push(rows[i]); i = j; continue; }   // no author: the book stands on its own
         var li = document.createElement('li'), d = document.createElement('details'), sm = document.createElement('summary');
         var nm = document.createElement('span'), c = document.createElement('span'), ul = document.createElement('ul');
         li.className = 'aufold'; d.className = 'augrp'; nm.className = 'n'; c.className = 'c mono'; ul.className = 'recs';
         nm.textContent = rows[i].dataset.an || '';
-        var n = j - i, k = '{n} books';
+        var n = j - i, k = n === 1 ? '{n} book' : '{n} books';
         c.setAttribute('data-t', k); c.setAttribute('data-n', String(n)); c.textContent = T(k, {n: n});
         sm.appendChild(nm); sm.appendChild(c); d.appendChild(sm);
         for (var x = i; x < j; x++) ul.appendChild(rows[x]);
