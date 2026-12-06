@@ -80,7 +80,8 @@ window.fpHelp = function (id, label, paras) {
   var cmp = function (x, y) { return x.localeCompare(y, 'en', {numeric: true}); };   // natural order: "Volume 2" before "Volume 10"
 
   // books on a collection page: Author (A to Z by last name, then title), Title, or Popular (online views + PDF downloads)
-  // In Author order, each author is one row ("Louisa May Alcott · 9 books") that opens to show them,
+  // In Author order every row leads with the author: an author's only book reads "Stephen Crane – The Red Badge of Courage", and
+  // two or more books fold into one row ("Louisa May Alcott · 9 books") that opens to show them,
   // like the By author page; Title and Popular show every book on its own row. A page can hold several lists (one per LC subclass).
   var bar = document.querySelector('.booksort');
   var lists = bar ? Array.prototype.slice.call(document.querySelectorAll('ul.recs')).filter(function (u) { return u.parentNode.tagName !== 'DETAILS'; }) : [];
@@ -99,12 +100,15 @@ window.fpHelp = function (id, label, paras) {
       while (i < rows.length) {
         var au = rows[i].dataset.au, j = i + 1;
         while (j < rows.length && au.trim() && rows[j].dataset.au === au) j++;
-        if (!au.trim()) { out.push(rows[i]); i = j; continue; }   // no author: the book stands on its own
+        if (!au.trim() || j - i === 1) {   // no author, or the author's only book: one row ("Stephen Crane – The Red Badge of Courage")
+          if (au.trim()) rows[i].className = 'rec solo';
+          out.push(rows[i]); i = j; continue;
+        }
         var li = document.createElement('li'), d = document.createElement('details'), sm = document.createElement('summary');
         var nm = document.createElement('span'), c = document.createElement('span'), ul = document.createElement('ul');
         li.className = 'aufold'; d.className = 'augrp'; nm.className = 'n'; c.className = 'c mono'; ul.className = 'recs';
         nm.textContent = rows[i].dataset.an || '';
-        var n = j - i, k = n === 1 ? '{n} book' : '{n} books';
+        var n = j - i, k = '{n} books';
         c.setAttribute('data-t', k); c.setAttribute('data-n', String(n)); c.textContent = T(k, {n: n});
         sm.appendChild(nm); sm.appendChild(c); d.appendChild(sm);
         for (var x = i; x < j; x++) ul.appendChild(rows[x]);
@@ -121,6 +125,7 @@ window.fpHelp = function (id, label, paras) {
           var r = d.querySelector('li.rec'); if (r) open[r.dataset.au] = d.open;
         });
         st.rows.sort(by[bsort]);
+        st.rows.forEach(function (r) { r.className = 'rec'; });
         var items = bsort === 'author' ? fold(st.rows) : st.rows;
         while (st.list.firstChild) st.list.removeChild(st.list.firstChild);
         items.forEach(function (r) { st.list.appendChild(r); });

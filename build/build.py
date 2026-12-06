@@ -572,7 +572,7 @@ try{{var mm=window.matchMedia;if(/Kindle/i.test(navigator.userAgent)||(mm&&(mm('
         """book rows; sortable adds the keys the tag pages' sort buttons use (assets/site.js)"""
         out = []
         for b in books:
-            tr = f" · <span data-t>tr.</span> {esc(b['translator'])}" if b.get('translator') else ''
+            tr = f"<span class=\"trs\"><span class=\"sep\"> · </span><span data-t>tr.</span> {esc(b['translator'])}</span>" if b.get('translator') else ''
             pages = f" · {tn('{n} pp', b['_pages'])}" if b.get('_pages') else ''
             pdf = (f'<a class="act" href="{esc(self.pdf_url(b))}" rel="nofollow" data-goatcounter-click="pdf-{esc(b["id"])}" '
                    f'data-goatcounter-title="{esc(b["title"])}" data-t>Print this book</a>')
@@ -583,17 +583,17 @@ try{{var mm=window.matchMedia;if(/Kindle/i.test(navigator.userAgent)||(mm&&(mm('
                 main = esc(self.pdf_url(b))
                 acts = pdf
             sk = f' data-au="{esc(b["author_last"].lower())} {esc(b["author_first"].lower())}" data-an="{esc(author_name(b))}" data-ti="{esc(sort_title(b["title"]).lower())}" data-pop="{b["_downloads"] + b["_views"]}"' if sortable else ''
-            out.append(f'''<li class="rec" data-id="{esc(b['id'])}"{sk}><a class="main" href="{main}"><span class="t">{esc(b['title'])}</span>
-<span class="a">{esc(author_name(b))}{tr}</span>{f'<span class="d">{esc(b["_desc"])}</span>' if b.get('_desc') else ''}</a>
+            out.append(f'''<li class="rec" data-id="{esc(b['id'])}"{sk}><a class="main" href="{main}"><span class="t">{f'<span class="ta">{esc(author_name(b))} – </span>' if sortable and author_name(b) else ''}{esc(b['title'])}</span>
+<span class="a{'' if tr else ' notr'}"><span class="an">{esc(author_name(b))}</span>{tr}</span>{f'<span class="d">{esc(b["_desc"])}</span>' if b.get('_desc') else ''}</a>
 <span class="m mono">{esc(b.get('original_date'))}{pages}</span>
 <span class="acts">{acts}</span></li>''')
-        if sortable:   # author order: each author is one row that opens to their books, as on the By author page (assets/site.js redraws this per sort)
+        if sortable:   # author order: rows lead with the author; two or more books fold under the name, as on the By author page (assets/site.js redraws this per sort)
             out = self.fold_authors(books, out)
         return '<ul class="recs">' + ''.join(out) + '</ul>'
 
     @staticmethod
     def fold_authors(books, rows):
-        """each author's rows go under one <details class="augrp"> row; books without an author stay as they are"""
+        """author order: an author's only book becomes a "solo" row (Author – Title); two or more go under one <details class="augrp"> row; books without an author stay as they are"""
         out, i = [], 0
         while i < len(rows):
             b = books[i]
@@ -601,9 +601,11 @@ try{{var mm=window.matchMedia;if(/Kindle/i.test(navigator.userAgent)||(mm&&(mm('
             j = i + 1
             while j < len(rows) and any(key) and (books[j]['author_last'], books[j]['author_first']) == key:
                 j += 1
-            if any(key):   # every author leads with their name, one book or many, as on the By author page
+            if any(key) and j - i == 1:   # an author's only book: one row led by the author, "Stephen Crane – The Red Badge of Courage"
+                out.append(rows[i].replace('<li class="rec"', '<li class="rec solo"', 1))
+            elif any(key):   # two or more: the author's name, opening to the books, as on the By author page
                 out.append(f'<li class="aufold"><details class="augrp"><summary><span class="n">{esc(author_name(b))}</span>'
-                           f'<span class="c mono">{tn("{n} book" if j - i == 1 else "{n} books", j - i)}</span></summary><ul class="recs">{"".join(rows[i:j])}</ul></details></li>')
+                           f'<span class="c mono">{tn("{n} books", j - i)}</span></summary><ul class="recs">{"".join(rows[i:j])}</ul></details></li>')
             else:
                 out.append(rows[i])
             i = j
