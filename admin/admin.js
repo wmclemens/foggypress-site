@@ -118,6 +118,8 @@
   var isLive = function (b) { var s = st(b); return s.live != null ? s.live : !!b.foggy_press_date; };
   var dlOf = function (b) { return st(b).downloads || 0; };
   var vwOf = function (b) { return st(b).views || 0; };
+  var epOf = function (b) { return st(b).epub || 0; };
+  var kdOf = function (b) { return st(b).kindle || 0; };
   var svOf = function (b) { return st(b).saved || 0; };
   var hasSaved = function () { return Object.keys(stats.books || {}).some(function (k) { return stats.books[k].saved != null; }); };
 
@@ -157,16 +159,16 @@
       var val = {
         author_last: function (b) { return b.author_last; }, author_first: function (b) { return b.author_first; },
         title: function (b) { return sortTitle(b.title); }, original_date: function (b) { var n = yearNum(b.original_date); return n === Infinity ? '' : n; },
-        foggy_press_date: function (b) { return b.foggy_press_date || ''; }, downloads: function (b) { return dlOf(b); }, views: function (b) { return vwOf(b); }, saved: function (b) { return svOf(b); },
+        foggy_press_date: function (b) { return b.foggy_press_date || ''; }, downloads: function (b) { return dlOf(b); }, epub: function (b) { return epOf(b); }, kindle: function (b) { return kdOf(b); }, views: function (b) { return vwOf(b); }, saved: function (b) { return svOf(b); },
         pages: function (b) { return st(b).pages == null ? '' : st(b).pages; }, tags: function (b) { return sortedTags(b).join(', '); }
       }[catSort.key];
       list.sort(function (a, b) { var r = cmp(val(a), val(b)); return (r * catSort.dir) || cmp(a.author_last + ' ' + a.author_first + ' ' + sortTitle(a.title), b.author_last + ' ' + b.author_first + ' ' + sortTitle(b.title)); });
-      $('#chead').innerHTML = '<tr>' + th('Author last', 'author_last', catSort) + th('Author first', 'author_first', catSort) + th('Title', 'title', catSort) + th('Original', 'original_date', catSort) + th('Foggy Press', 'foggy_press_date', catSort) + th('PDF downloads', 'downloads', catSort) + th('Online views', 'views', catSort) + (hasSaved() ? th('Saved', 'saved', catSort) : '') + th('Pages', 'pages', catSort) + th('Tags', 'tags', catSort) + '</tr>';
+      $('#chead').innerHTML = '<tr>' + th('Author last', 'author_last', catSort) + th('Author first', 'author_first', catSort) + th('Title', 'title', catSort) + th('Original', 'original_date', catSort) + th('Foggy Press', 'foggy_press_date', catSort) + th('PDF downloads', 'downloads', catSort) + th('EPUB downloads', 'epub', catSort) + th('Kindle downloads', 'kindle', catSort) + th('Online views', 'views', catSort) + (hasSaved() ? th('Saved', 'saved', catSort) : '') + th('Pages', 'pages', catSort) + th('Tags', 'tags', catSort) + '</tr>';
       wireSort($('#chead'), catSort, draw);
       $('#count').textContent = list.length + ' of ' + data.books.length + ' records · ' + data.books.filter(isLive).length + ' live';
       $('#rows').innerHTML = list.map(function (b) {
         return '<tr class="go" data-id="' + esc(b.id) + '" tabindex="0"><td>' + esc(b.author_last) + '</td><td>' + esc(b.author_first) + '</td><td>' + esc(b.title) + '</td><td class="num">' + esc(b.original_date) + '</td>' +
-          '<td class="num">' + (b.foggy_press_date ? esc(b.foggy_press_date) : '<span class="pill warn">Hidden</span>') + '</td><td class="num">' + num(dlOf(b)) + '</td><td class="num">' + num(vwOf(b)) + '</td>' + (hasSaved() ? '<td class="num">' + num(svOf(b)) + '</td>' : '') + '<td class="num">' + num(st(b).pages) + '</td>' +
+          '<td class="num">' + (b.foggy_press_date ? esc(b.foggy_press_date) : '<span class="pill warn">Hidden</span>') + '</td><td class="num">' + num(dlOf(b)) + '</td><td class="num">' + num(epOf(b)) + '</td><td class="num">' + num(kdOf(b)) + '</td><td class="num">' + num(vwOf(b)) + '</td>' + (hasSaved() ? '<td class="num">' + num(svOf(b)) + '</td>' : '') + '<td class="num">' + num(st(b).pages) + '</td>' +
           '<td><div class="chips">' + sortedTags(b).map(function (t) { return '<span class="chip">' + esc(t) + '</span>'; }).join('') + '</div></td></tr>';
       }).join('');
     };
@@ -189,7 +191,7 @@
     var s = st(b);
     $('#app').innerHTML = tabs('books') +
       '<div style="padding-top:1.25rem;display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap"><span class="crumb"><a href="#">Book catalog</a> / ' + (isNew ? 'New record' : 'Edit record') + '</span>' +
-      (isNew ? '' : '<span class="mono" style="color:var(--muted)">' + (isLive(b) ? '<span class="pill">Live</span>' : '<span class="pill warn">Not live</span>') + ' · ' + num(s.pages) + ' pages · ' + num(dlOf(b)) + ' PDF downloads · ' + num(vwOf(b)) + ' online views</span>') + '</div>' +
+      (isNew ? '' : '<span class="mono" style="color:var(--muted)">' + (isLive(b) ? '<span class="pill">Live</span>' : '<span class="pill warn">Not live</span>') + ' · ' + num(s.pages) + ' pages · ' + num(dlOf(b)) + ' PDF downloads · ' + num(epOf(b)) + ' EPUB downloads · ' + num(kdOf(b)) + ' Kindle downloads · ' + num(vwOf(b)) + ' online views</span>') + '</div>' +
       '<div class="form">' +
       f('author_last', 'Author last name') + f('author_first', 'Author first name') +
       f('title', 'Title', 'text', '', true) +
@@ -420,7 +422,8 @@
       "visitors": "Visits to foggypress.com pages in the last 30 days, from GoatCounter, bots left out.</span><span>Not the number of different people: one person counts once for each page they open in a visit (a visit lasts about 8 hours), and again when they come back another day. Think of it as page visits by people.",
       "read": "Visits to the Read online pages (/read/…) in the last 30 days. Counted the same way as Visitors: once per person per book per visit. Britannica articles are not included.",
       "pdf": "Clicks on “Print this book” on the site in the last 30 days, once per person per book per visit.</span><span>A PDF opened straight from a link elsewhere (a search engine, a bookmark) is not counted here. Cloudflare’s “Downloads by people” at the bottom counts those too, but it overcounts badly (see its “?”).",
-      "epub": "Clicks on the EPUB download link in the last 30 days, once per person per book per visit. Kindle downloads are counted the same way and listed under Feature use.",
+      "epub": "Clicks on the EPUB download link in the last 30 days, once per person per book per visit. A Kindle download counts under Kindle downloads, not here.",
+      "kindle": "Clicks on the Kindle download link in the last 30 days, once per person per book per visit. A file sent to a Kindle some other way (Send to Kindle, a USB copy of the EPUB) is not counted.",
       "search": "Searches typed into the site’s search box in the last 30 days, each different search once per visit. The small line under it is how many found no book; those searches are listed in “Searches that found nothing”.",
       "accounts": "Every reader account ever made (signed up with an email link), including yours.",
       "new7": "Accounts made in the last 7 days.",
@@ -438,7 +441,7 @@
     var h = tabs('reports') + '<div class="rp-head"><p class="note">' + (g ? 'Last 30 days (' + esc(fmtDay(g.start)) + ' to ' + esc(fmtDay(g.end)) + '). ' : '') + 'Updated with each site build, last ' + esc((r.built || '').replace('T', ' ')) + ' UTC.' + help('The top numbers, the chart and the lists below come from GoatCounter, a privacy-friendly counter on every page of the site. It leaves out known bots and never records who anyone is.</span><span>The Cloudflare box at the bottom counts something different (every file request over 7 days), so its numbers are much bigger and don’t match these.') + '</p></div>';
     if (r.missing && r.missing.length) h += '<div class="banner"><b>Not included this time</b><ul>' + r.missing.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul></div>';
     if (g) {
-      h += '<div class="rp-tiles">' + tile('Visitors', g.visitors, '', N.visitors) + tile('Read-online views', f['Read-online page views'], '', N.read) + tile('PDF downloads', f['PDF downloads'], '', N.pdf) + tile('EPUB downloads', f['EPUB downloads'], '', N.epub) + tile('Searches', f['Searches'] || 0, f['Searches that found nothing'] ? num(f['Searches that found nothing']) + ' found nothing' : '', N.search) + '</div>';
+      h += '<div class="rp-tiles">' + tile('Visitors', g.visitors, '', N.visitors) + tile('Read-online views', f['Read-online page views'], '', N.read) + tile('PDF downloads', f['PDF downloads'], '', N.pdf) + tile('EPUB downloads', f['EPUB downloads'], '', N.epub) + tile('Kindle downloads', f['Kindle downloads'] || 0, '', N.kindle) + tile('Searches', f['Searches'] || 0, f['Searches that found nothing'] ? num(f['Searches that found nothing']) + ' found nothing' : '', N.search) + '</div>';
       h += daily(g.daily);
       h += '<div class="rp-grid">' +
         ranked('Where visitors come from', g.toprefs, {note: '“(none)” is people who typed the address or used a bookmark.', label: function (s) { return s === '' ? '(none)' : s; }}) +
