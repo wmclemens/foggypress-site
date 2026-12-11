@@ -175,14 +175,14 @@ def fetch_downloads(code, token):
 
 
 def last_published_counts(domain):
-    """{book id: (downloads, views)} from the live site's admin/stats.json, for when GoatCounter can't be reached."""
+    """{book id: {downloads, views, epub, kindle}} from the live site's admin/stats.json, for when GoatCounter can't be reached."""
     if not domain:
         return {}
     try:
         req = urllib.request.Request(f'https://{domain}/admin/stats.json', headers={'User-Agent': 'FoggyPress-site-build/1.0'})
         with urllib.request.urlopen(req, timeout=30) as r:
             books = json.load(r).get('books') or {}
-        return {k: (int(v.get('downloads') or 0), int(v.get('views') or 0)) for k, v in books.items()}
+        return {k: {f: int(v.get(f) or 0) for f in ('downloads', 'views', 'epub', 'kindle')} for k, v in books.items()}
     except Exception as e:
         print(f'warning: could not read the last published counts either: {e}', file=sys.stderr)
         return {}
@@ -308,8 +308,12 @@ class Site:
             b['_downloads'] = self.downloads.get(f"pdf-{b['id']}", 0)
             # visits to the read-online page (GoatCounter records it as an ordinary page view)
             b['_views'] = sum(self.downloads.get(f"/read/{b['id']}{t}", 0) for t in ('/', '', '/index.html'))
+            # EPUB and Kindle download clicks (data-goatcounter-click "epub-<id>" / "kindle-<id>", counted since each link went up)
+            b['_epub'] = self.downloads.get(f"epub-{b['id']}", 0)
+            b['_kindle'] = self.downloads.get(f"kindle-{b['id']}", 0)
             if b['id'] in self.prev_counts:
-                b['_downloads'], b['_views'] = self.prev_counts[b['id']]
+                pc = self.prev_counts[b['id']]
+                b['_downloads'], b['_views'], b['_epub'], b['_kindle'] = pc['downloads'], pc['views'], pc['epub'], pc['kindle']
             if src and src.exists():
                 b['_mb'] = round(src.stat().st_size / 1e6, 2)
                 b['_pages'] = pdf_pages(src)
@@ -969,7 +973,7 @@ try{{var mm=window.matchMedia;if(/Kindle/i.test(navigator.userAgent)||(mm&&(mm('
                              'title': m.group(2) if m else p.stem,
                              'github_dir': 'https://github.com/wmclemens/%s/tree/main/' % repo + urllib.parse.quote(p.parent.parent.relative_to(self.files).as_posix()),
                              'github_pdf': 'https://github.com/wmclemens/%s/blob/main/' % repo + urllib.parse.quote(rel)})
-        stats = {b['id']: {'pages': b['_pages'], 'mb': b['_mb'], 'downloads': b['_downloads'], 'views': b['_views'], 'live': b in self.live} for b in self.books}
+        stats = {b['id']: {'pages': b['_pages'], 'mb': b['_mb'], 'downloads': b['_downloads'], 'views': b['_views'], 'epub': b['_epub'], 'kindle': b['_kindle'], 'live': b in self.live} for b in self.books}
         (self.out / 'admin').mkdir(parents=True, exist_ok=True)
         rep = report.build_report(self.gc_code, os.environ.get('GOATCOUNTER_TOKEN', '').strip(),
                                   os.environ.get('CLOUDFLARE_API_TOKEN', '').strip(), os.environ.get('CLOUDFLARE_ZONE_ID', '').strip(),
